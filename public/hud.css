@@ -1,0 +1,97 @@
+/* Barra do HUD — compartilhada pelo overlay e pela prévia da configuração. */
+@font-face { font-family: 'Silkscreen'; src: url('fonts/silkscreen.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'VT323'; src: url('fonts/vt323.woff2') format('woff2'); font-display: block; }
+
+:root {
+  --orange: #e8833a;
+  --orange-dim: #b8642a;
+  --cream: #f5e6c8;
+  --gold: #f2b33d;
+  --brown: #2a1a12;
+  --brown-deep: #1e140e;
+  --font-pixel: 'Silkscreen', 'VT323', monospace;
+}
+
+.hud-bar {
+  --s: 1;
+  position: absolute;
+  display: flex;
+  width: max-content; /* evita que left:50% limite a largura (quebrava a centralização) */
+  gap: calc(8px * var(--s));
+  font-family: var(--font-pixel);
+  color: var(--cream);
+}
+.hud-bar.full { width: auto; left: 0 !important; right: 0 !important; justify-content: space-between; padding: 0 calc(16px * var(--s)); }
+.hud-bar.full .hud-slot { flex: 1; }
+
+.hud-slot {
+  position: relative;
+  height: calc(52px * var(--s));
+  background: rgba(42, 26, 18, 0.9);
+  border: calc(3px * var(--s)) solid var(--orange);
+  box-shadow:
+    0 0 0 calc(2px * var(--s)) var(--brown-deep),
+    inset 0 0 0 calc(2px * var(--s)) rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+  flex-shrink: 0;
+  /* todos os filhos na mesma célula: a largura do slot = maior bloco (via .hud-sizer) */
+  display: grid;
+  /* cantos "pixelados" */
+  clip-path: polygon(
+    calc(4px * var(--s)) 0, calc(100% - 4px * var(--s)) 0, 100% calc(4px * var(--s)),
+    100% calc(100% - 4px * var(--s)), calc(100% - 4px * var(--s)) 100%, calc(4px * var(--s)) 100%,
+    0 calc(100% - 4px * var(--s)), 0 calc(4px * var(--s)));
+}
+
+.hud-slot > * { grid-area: 1 / 1; }
+.hud-item {
+  position: relative;
+  height: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: calc(10px * var(--s));
+  padding: 0 calc(14px * var(--s));
+  white-space: nowrap;
+  will-change: transform;
+}
+/* cópias invisíveis de todos os blocos do slot, só para reservar a largura do maior */
+.hud-sizer { visibility: hidden; pointer-events: none; }
+.hud-bar.full .hud-item { justify-content: center; }
+
+.hud-img {
+  height: calc(30px * var(--s));
+  max-width: calc(64px * var(--s));
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.hud-txt { display: flex; flex-direction: column; justify-content: center; line-height: 1; }
+.hud-title { font-size: calc(11px * var(--s)); color: var(--orange); letter-spacing: 0.05em; margin-bottom: calc(4px * var(--s)); }
+.hud-value { font-size: calc(18px * var(--s)); }
+.hud-item.contador .hud-value { font-size: calc(22px * var(--s)); color: var(--cream); }
+
+/* Roleta "rubber" (carrossel): o novo entra pela esquerda empurrando o atual para a direita.
+   Os dois têm a mesma largura (célula do grid) e andam sincronizados, então as bordas ficam
+   sempre encostadas, sem sobreposição. O elástico acontece no fim, quando o antigo já saiu. */
+.hud-item.out { animation: rubber-out 0.7s linear forwards; }
+.hud-item.in  { animation: rubber-in 0.7s linear forwards; }
+@keyframes rubber-out {
+  0%   { transform: translateX(0);    animation-timing-function: cubic-bezier(0.45, 0, 0.35, 1); }
+  60%  { transform: translateX(106%); }
+  100% { transform: translateX(106%); }
+}
+@keyframes rubber-in {
+  0%   { transform: translateX(-100%); animation-timing-function: cubic-bezier(0.45, 0, 0.35, 1); }
+  60%  { transform: translateX(6%);    animation-timing-function: ease-in-out; }
+  80%  { transform: translateX(-2%);   animation-timing-function: ease-in-out; }
+  100% { transform: translateX(0); }
+}
+
+/* Destaque ao receber uma ação */
+.hud-slot.hl { animation: hl 1.2s ease-out; }
+@keyframes hl {
+  0%, 30% { border-color: var(--gold); box-shadow: 0 0 0 calc(2px * var(--s)) var(--brown-deep), 0 0 calc(18px * var(--s)) var(--gold); }
+  100% { border-color: var(--orange); }
+}
+.hud-slot.hl .hud-value { animation: pop 0.5s ease-out; }
+@keyframes pop { 30% { transform: scale(1.25); color: var(--gold); } }

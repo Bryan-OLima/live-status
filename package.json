@@ -1,0 +1,14 @@
+{
+  "name": "live-status",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "HUD 'O que estou jogando / Setup' — serviço local + overlay OBS + painel de configuração",
+  "scripts": {
+    "start": "node server.js",
+    "icons": "node tools/cut-icons.js"
+  },
+  "devDependencies": {
+    "pngjs": "^7.0.0"
+  }
+}

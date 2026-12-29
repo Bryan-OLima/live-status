@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HUD — Configuração</title>
+  <link rel="stylesheet" href="hud.css">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--cream); font-family: 'VT323', monospace; font-size: 20px;
+      background: linear-gradient(180deg, #6b3a2a 0, #3a2218 140px, var(--brown-deep) 320px);
+    }
+    button, input, select { font: inherit; color: inherit; }
+    .app { max-width: 1400px; margin: 0 auto; padding: 20px; }
+
+    .win { background: rgba(42, 26, 18, .95); border: 3px solid var(--orange); box-shadow: 0 0 0 2px var(--brown-deep); margin-bottom: 18px; }
+    .win > h2 {
+      margin: 0; padding: 8px 14px; font: 16px var(--font-pixel); border-bottom: 3px solid var(--orange);
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .win > h2 small { font: 16px 'VT323', monospace; color: var(--orange-dim); }
+    .win-body { padding: 14px; }
+
+    header.top { display: flex; align-items: center; gap: 24px; margin-bottom: 18px; flex-wrap: wrap; }
+    header.top h1 { margin: 0; font: 26px var(--font-pixel); }
+    .tabs { display: flex; gap: 8px; }
+    .tab { background: transparent; border: 3px solid var(--orange-dim); padding: 4px 14px; font-family: var(--font-pixel); font-size: 15px; cursor: pointer; color: var(--orange-dim); }
+    .tab.on { border-color: var(--orange); color: var(--cream); background: rgba(232, 131, 58, .15); }
+    .status { margin-left: auto; font-size: 18px; color: var(--orange-dim); }
+    .status .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #c33; margin-right: 6px; }
+    .status.ok .dot { background: #4caf50; }
+
+    .grid { display: grid; grid-template-columns: 1fr 380px; gap: 18px; align-items: start; }
+    @media (max-width: 1000px) { .grid { grid-template-columns: 1fr; } }
+
+    /* prévia: palco 1920x1080 escalado */
+    .preview-box { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border: 2px dashed var(--orange-dim);
+      background: repeating-conic-gradient(#2e2018 0 25%, #261a13 0 50%) 0 0 / 32px 32px; }
+    .preview-box .stage { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+    .cam { position: absolute; border: 2px dashed rgba(245, 230, 200, .25); color: rgba(245, 230, 200, .3); display: grid; place-items: center; font: 28px var(--font-pixel); }
+
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+    label.f { display: block; font: 13px var(--font-pixel); color: var(--orange); margin: 12px 0 4px; }
+    input[type=text], input[type=number], select {
+      background: var(--brown-deep); border: 2px solid var(--orange-dim); padding: 4px 8px; width: 100%;
+    }
+    input[type=number] { width: 90px; }
+    .row select, .row input { width: auto; }
+    .btn { background: transparent; border: 2px solid var(--orange-dim); padding: 2px 10px; cursor: pointer; }
+    .btn:hover { border-color: var(--orange); background: rgba(232, 131, 58, .15); }
+    .btn.primary { background: var(--orange); color: var(--brown-deep); border-color: var(--orange); font-family: var(--font-pixel); font-size: 14px; padding: 6px 14px; }
+    .btn.danger:hover { border-color: #d9452b; color: #ff8a73; }
+    .btn.sm { font-size: 17px; padding: 0 8px; }
+
+    /* slots */
+    .slot { border: 2px solid var(--orange-dim); padding: 8px 10px; margin-bottom: 10px; display: flex; gap: 10px; align-items: flex-start; background: rgba(0,0,0,.15); }
+    .slot.drag-over { border-color: var(--gold); background: rgba(242, 179, 61, .08); }
+    .handle { cursor: grab; color: var(--orange-dim); user-select: none; padding-top: 4px; }
+    .slot-main { flex: 1; }
+    .slot-head { display: flex; gap: 12px; align-items: center; font: 13px var(--font-pixel); color: var(--orange); margin-bottom: 6px; flex-wrap: wrap; }
+    .slot-head select, .slot-head input { font: 18px 'VT323', monospace; width: auto; padding: 0 4px; }
+    .cards { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; min-height: 36px; }
+    .card { display: inline-flex; align-items: center; gap: 6px; border: 2px solid var(--orange-dim); padding: 2px 8px; cursor: pointer; background: var(--brown-deep); }
+    .card img { height: 20px; image-rendering: pixelated; }
+    .card.sel { border-color: var(--gold); box-shadow: 0 0 8px rgba(242, 179, 61, .5); }
+    .card.hidden { opacity: .45; text-decoration: line-through; }
+    .card .x { color: var(--orange-dim); margin-left: 4px; }
+    .card .x:hover { color: #ff8a73; }
+    .swap { color: var(--orange-dim); }
+
+    .icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; max-height: 150px; overflow: auto; padding: 4px; background: var(--brown-deep); border: 2px solid var(--orange-dim); }
+    .icons button { height: 40px; background: transparent; border: 2px solid transparent; cursor: pointer; padding: 2px; }
+    .icons button.on { border-color: var(--gold); }
+    .icons img { max-width: 100%; max-height: 100%; image-rendering: pixelated; }
+    .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+    .muted { color: var(--orange-dim); font-size: 18px; }
+    .empty { color: var(--orange-dim); padding: 30px 0; text-align: center; }
+
+    table { width: 100%; border-collapse: collapse; }
+    td, th { text-align: left; padding: 6px; border-bottom: 1px solid rgba(232, 131, 58, .25); vertical-align: top; }
+    th { font: 13px var(--font-pixel); color: var(--orange); }
+    code { color: var(--gold); }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <h1>HUD — CONFIGURAÇÃO</h1>
+    <nav class="tabs">
+      <button class="tab on" data-tab="blocos">[ BLOCOS ]</button>
+      <button class="tab" data-tab="atalhos">[ ATALHOS ]</button>
+    </nav>
+    <div class="status" id="status"><span class="dot"></span><span id="status-txt">desconectado</span></div>
+  </header>
+
+  <section class="win">
+    <h2>PRÉVIA DO HUD <small>overlay: <a id="overlay-link" href="overlay.html" target="_blank" style="color:inherit">/overlay.html</a> · 1920×1080</small></h2>
+    <div class="win-body">
+      <div class="preview-box" id="preview-box">
+        <div class="stage" id="stage"><div class="cam" style="right:40px;bottom:40px;width:480px;height:270px">CAM</div></div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <span class="muted">Posição</span>
+        <select id="l-ancora">
+          <option value="top-left">topo · esquerda</option><option value="top-center">topo · centro</option><option value="top-right">topo · direita</option>
+          <option value="middle-left">meio · esquerda</option><option value="middle-center">meio · centro</option><option value="middle-right">meio · direita</option>
+          <option value="bottom-left">base · esquerda</option><option value="bottom-center">base · centro</option><option value="bottom-right">base · direita</option>
+        </select>
+        <span class="muted">Largura</span>
+        <select id="l-largura"><option value="auto">auto (tamanho dos blocos)</option><option value="full">100% (1920px)</option></select>
+        <span class="muted">X</span><input type="number" id="l-offsetX">
+        <span class="muted">Y</span><input type="number" id="l-offsetY">
+        <span class="muted">Escala</span><input type="number" id="l-escala" step="0.1" min="0.5" max="3">
+      </div>
+    </div>
+  </section>
+
+  <!-- ABA BLOCOS -->
+  <div class="grid" id="tab-blocos">
+    <section class="win">
+      <h2>SLOTS <small>arraste ⋮⋮ para reordenar · arraste blocos entre slots</small></h2>
+      <div class="win-body">
+        <div id="slots"></div>
+        <div class="row">
+          <button class="btn primary" id="add-slot">+ NOVO SLOT</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="win" id="editor">
+      <h2>EDITAR BLOCO <small id="ed-id"></small></h2>
+      <div class="win-body" id="ed-body"></div>
+    </section>
+  </div>
+
+  <!-- ABA ATALHOS -->
+  <section class="win" id="tab-atalhos" hidden>
+    <h2>ATALHOS <small>formato da ação: <code>bloco.acao</code> ou <code>bloco.acao:valor</code></small></h2>
+    <div class="win-body">
+      <p class="muted">⚠ A captura global de teclas ainda não está ativa (será ligada na máquina de produção). Por enquanto, use “testar” ou chame <code>POST /api/atalhos/&lt;id&gt;/run</code>.</p>
+      <table>
+        <thead><tr><th>ID</th><th>TECLAS</th><th>TIPO</th><th>NOME</th><th>AÇÃO / AÇÕES (uma por linha)</th><th></th></tr></thead>
+        <tbody id="atalhos"></tbody>
+      </table>
+      <div class="row" style="margin-top:12px"><button class="btn primary" id="add-atalho">+ NOVO ATALHO</button></div>
+    </div>
+  </section>
+</div>
+
+<script type="module">
+import { createHud } from './hud.js';
+
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+let state = null, icons = [], tipos = {}, sel = null, lastEdit = 0, putTimer;
+const hud = createHud($('#stage'));
+
+// ---------- comunicação ----------
+async function api(method, url, body) {
+  const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  return r.json();
+}
+function save() {
+  lastEdit = Date.now();
+  hud.update(state);
+  clearTimeout(putTimer);
+  putTimer = setTimeout(() => api('PUT', '/api/state', state), 250);
+}
+const act = (id, acao, valor) => api('POST', `/api/blocos/${id}/acoes/${acao}`, { valor });
+
+function connect() {
+  const es = new EventSource('/api/events');
+  es.onopen = () => { $('#status').classList.add('ok'); $('#status-txt').textContent = 'conectado'; };
+  es.onerror = () => { $('#status').classList.remove('ok'); $('#status-txt').textContent = 'reconectando…'; };
+  es.addEventListener('state', (e) => {
+    if (Date.now() - lastEdit < 800) return; // não sobrescreve o que está sendo digitado
+    state = JSON.parse(e.data);
+    hud.update(state);
+    renderAll();
+  });
+  es.addEventListener('highlight', (e) => hud.highlight(JSON.parse(e.data).bloco));
+}
+
+// ---------- prévia ----------
+function fitPreview() {
+  const box = $('#preview-box');
+  $('#stage').style.transform = `scale(${box.clientWidth / 1920})`;
+}
+new ResizeObserver(fitPreview).observe($('#preview-box'));
+
+// ---------- layout ----------
+const LAYOUT = ['ancora', 'largura', 'offsetX', 'offsetY', 'escala'];
+function renderLayout() {
+  for (const k of LAYOUT) { const el = $('#l-' + k); if (document.activeElement !== el) el.value = state.layout?.[k] ?? ''; }
+}
+for (const k of LAYOUT) $('#l-' + k).addEventListener('input', (e) => {
+  const v = e.target.type === 'number' ? Number(e.target.value) : e.target.value;
+  state.layout = { ...state.layout, [k]: v };
+  save();
+});
+
+// ---------- slots ----------
+const newId = (prefix, taken) => { let i = 1; while (taken.has(prefix + i)) i++; return prefix + i; };
+
+function renderSlots() {
+  const wrap = $('#slots');
+  if (!state.slots.length) { wrap.innerHTML = '<div class="empty">Nenhum slot. Crie um abaixo.</div>'; return; }
+  wrap.innerHTML = state.slots.map((s, i) => `
+    <div class="slot" draggable="true" data-slot="${i}">
+      <span class="handle">⋮⋮</span>
+      <div class="slot-main">
+        <div class="slot-head">
+          SLOT ${i + 1}
+          <label>rotação <select data-rot="${i}">
+            <option value="none" ${s.rotacao === 'none' ? 'selected' : ''}>none</option>
+            ${[3, 5, 8, 10, 15, 20, 30].map((n) => `<option value="${n}" ${Number(s.rotacao) === n ? 'selected' : ''}>${n}s</option>`).join('')}
+          </select></label>
+          ${s.blocos.length > 1 ? '<span class="muted">estilo: roleta</span>' : ''}
+          <span style="margin-left:auto;display:flex;gap:6px">
+            <button class="btn sm" data-addblk="${i}" title="Adicionar bloco a este slot">+ bloco</button>
+            <button class="btn sm danger" data-delslot="${i}" title="Remover slot">✕</button>
+          </span>
+        </div>
+        <div class="cards" data-drop="${i}">
+          ${s.blocos.map((id, j) => {
+            const b = state.blocos[id] || {};
+            const label = b.tipo === 'plataforma' ? `Plataforma: ${b.texto}` : `${b.titulo || id}: ${b.texto}`;
+            const quick = b.tipo === 'contador'
+              ? `<button class="btn sm" data-act="${id}|sub">-1</button><button class="btn sm" data-act="${id}|add">+1</button><button class="btn sm" data-act="${id}|reset">zerar</button>`
+              : b.tipo === 'plataforma' ? `<button class="btn sm" data-act="${id}|next" title="Próxima plataforma">⟳</button>` : '';
+            return `${j ? '<span class="swap">⇄</span>' : ''}
+              <span class="card ${sel === id ? 'sel' : ''} ${b.visivel === false ? 'hidden' : ''}" draggable="true" data-card="${esc(id)}" data-from="${i}">
+                ${b.img ? `<img src="${esc(b.img)}" alt="">` : ''}${esc(label)}
+                <span class="x" data-delblk="${i}|${j}" title="Remover do slot">✕</span>
+              </span>${quick}`;
+          }).join('') || '<span class="muted">vazio — arraste um bloco aqui</span>'}
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+$('#slots').addEventListener('click', (e) => {
+  const t = e.target.closest('[data-act],[data-delblk],[data-delslot],[data-addblk],[data-card]');
+  if (!t) return;
+  if (t.dataset.act) { const [id, a] = t.dataset.act.split('|'); act(id, a); return; }
+  if (t.dataset.delblk) {
+    const [i, j] = t.dataset.delblk.split('|').map(Number);
+    const [id] = state.slots[i].blocos.splice(j, 1);
+    if (!state.slots.some((s) => s.blocos.includes(id))) delete state.blocos[id];
+    if (sel === id) sel = null;
+    save(); renderAll(); return;
+  }
+  if (t.dataset.delslot) {
+    const i = Number(t.dataset.delslot);
+    if (state.slots[i].blocos.length && !confirm('Remover o slot e seus blocos?')) return;
+    const [s] = state.slots.splice(i, 1);
+    s.blocos.forEach((id) => { if (!state.slots.some((x) => x.blocos.includes(id))) delete state.blocos[id]; });
+    save(); renderAll(); return;
+  }
+  if (t.dataset.addblk) {
+    const id = newId('bloco', new Set(Object.keys(state.blocos)));
+    state.blocos[id] = { tipo: 'texto', img: '', titulo: 'TÍTULO', texto: 'Texto', visivel: true };
+    state.slots[Number(t.dataset.addblk)].blocos.push(id);
+    sel = id; save(); renderAll(); return;
+  }
+  if (t.dataset.card) { sel = t.dataset.card; renderAll(); }
+});
+$('#slots').addEventListener('change', (e) => {
+  if (e.target.dataset.rot == null) return;
+  const v = e.target.value;
+  state.slots[Number(e.target.dataset.rot)].rotacao = v === 'none' ? 'none' : Number(v);
+  save(); renderSlots();
+});
+$('#add-slot').onclick = () => {
+  const sid = newId('s', new Set(state.slots.map((s) => s.id)));
+  const bid = newId('bloco', new Set(Object.keys(state.blocos)));
+  state.blocos[bid] = { tipo: 'texto', img: '', titulo: 'TÍTULO', texto: 'Texto', visivel: true };
+  state.slots.push({ id: sid, rotacao: 'none', blocos: [bid] });
+  sel = bid; save(); renderAll();
+};
+
+// arrastar: slots (reordenar) e cards (mover entre slots)
+let drag = null;
+$('#slots').addEventListener('dragstart', (e) => {
+  const card = e.target.closest('[data-card]');
+  if (card) { drag = { card: card.dataset.card, from: Number(card.dataset.from) }; e.stopPropagation(); return; }
+  const slot = e.target.closest('[data-slot]');
+  if (slot) drag = { slot: Number(slot.dataset.slot) };
+});
+$('#slots').addEventListener('dragover', (e) => {
+  const slot = e.target.closest('[data-slot]');
+  if (!slot || !drag) return;
+  e.preventDefault();
+  document.querySelectorAll('.drag-over').forEach((el) => el.classList.remove('drag-over'));
+  slot.classList.add('drag-over');
+});
+$('#slots').addEventListener('drop', (e) => {
+  const slot = e.target.closest('[data-slot]');
+  if (!slot || !drag) return;
+  e.preventDefault();
+  const to = Number(slot.dataset.slot);
+  if (drag.card) {
+    const src = state.slots[drag.from].blocos;
+    src.splice(src.indexOf(drag.card), 1);
+    state.slots[to].blocos.push(drag.card);
+  } else if (drag.slot !== to) {
+    const [s] = state.slots.splice(drag.slot, 1);
+    state.slots.splice(to, 0, s);
+  }
+  drag = null; save(); renderAll();
+});
+$('#slots').addEventListener('dragend', () => { drag = null; document.querySelectorAll('.drag-over').forEach((el) => el.classList.remove('drag-over')); });
+
+// ---------- editor de bloco ----------
+function renderEditor() {
+  const body = $('#ed-body');
+  const b = sel && state.blocos[sel];
+  $('#ed-id').textContent = b ? sel : '';
+  if (!b) { body.innerHTML = '<div class="empty">Clique num bloco para editar.</div>'; return; }
+  if (body.dataset.for === sel && body.contains(document.activeElement)) { renderEditorActs(b); return; } // não atrapalha a digitação
+  body.dataset.for = sel;
+  body.innerHTML = `
+    <label class="f">ÍCONE / IMAGEM</label>
+    <div class="icons">
+      <button data-icon="" class="${!b.img ? 'on' : ''}" title="sem imagem">∅</button>
+      ${icons.map((p) => `<button data-icon="${esc(p)}" class="${b.img === p ? 'on' : ''}" title="${esc(p)}"><img src="${esc(p)}" alt=""></button>`).join('')}
+    </div>
+    <input type="text" data-k="img" value="${esc(b.img)}" placeholder="ou caminho/URL da imagem" style="margin-top:6px">
+    <label class="f">TIPO</label>
+    <select data-k="tipo">${Object.keys(tipos).map((t) => `<option ${b.tipo === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
+    ${b.tipo !== 'plataforma' ? `<label class="f">TÍTULO</label><input type="text" data-k="titulo" value="${esc(b.titulo)}">` : ''}
+    <label class="f">TEXTO / VALOR</label>
+    ${b.tipo === 'plataforma'
+      ? `<select data-plat>${(b.opcoes || []).map((o) => `<option ${o.texto === b.texto ? 'selected' : ''}>${esc(o.texto)}</option>`).join('')}</select>`
+      : `<input type="${b.tipo === 'contador' ? 'number' : 'text'}" data-k="texto" value="${esc(b.texto)}">`}
+    <label class="f">VISIBILIDADE</label>
+    <label><input type="checkbox" data-k="visivel" ${b.visivel !== false ? 'checked' : ''}> visível</label>
+    <label class="f">AÇÕES <span class="muted">(clique para testar)</span></label>
+    <div class="acts" id="ed-acts"></div>
+    <p class="muted">API: <code>POST /api/blocos/${esc(sel)}/acoes/&lt;ação&gt;</code></p>`;
+  renderEditorActs(b);
+}
+function renderEditorActs(b) {
+  const el = $('#ed-acts');
+  if (el) el.innerHTML = (tipos[b.tipo] || []).map((a) => `<button class="btn sm" data-act="${esc(sel)}|${a}">${a}</button>`).join('');
+}
+$('#ed-body').addEventListener('input', (e) => {
+  const b = state.blocos[sel]; if (!b) return;
+  const k = e.target.dataset.k;
+  if (k === 'visivel') b.visivel = e.target.checked;
+  else if (k === 'tipo') {
+    b.tipo = e.target.value;
+    if (b.tipo === 'contador') b.texto = String(Number(b.texto) || 0);
+    if (b.tipo === 'plataforma' && !b.opcoes) b.opcoes = structuredClone(state.blocos.plataforma?.opcoes || []);
+    save(); delete $('#ed-body').dataset.for; renderAll(); return;
+  } else if (k) b[k] = e.target.value;
+  else if (e.target.dataset.plat != null) {
+    const o = b.opcoes.find((x) => x.texto === e.target.value); Object.assign(b, o);
+  }
+  save(); renderSlots();
+});
+$('#ed-body').addEventListener('click', (e) => {
+  const ic = e.target.closest('[data-icon]');
+  if (ic) { state.blocos[sel].img = ic.dataset.icon; save(); delete $('#ed-body').dataset.for; renderAll(); return; }
+  const a = e.target.closest('[data-act]');
+  if (a) { const [id, ac] = a.dataset.act.split('|'); act(id, ac, ac === 'set' ? prompt('Valor:') : undefined); }
+});
+
+// ---------- atalhos ----------
+function renderAtalhos() {
+  const tb = $('#atalhos');
+  if (tb.contains(document.activeElement)) return;
+  tb.innerHTML = (state.atalhos || []).map((a, i) => `
+    <tr data-i="${i}">
+      <td><input type="text" data-a="id" value="${esc(a.id)}"></td>
+      <td><input type="text" data-a="teclas" value="${esc(a.teclas)}" placeholder="Ctrl+Alt+Shift+End"></td>
+      <td><select data-a="tipo"><option value="unico" ${a.tipo === 'unico' ? 'selected' : ''}>único</option><option value="composto" ${a.tipo === 'composto' ? 'selected' : ''}>composto</option></select></td>
+      <td>${a.tipo === 'composto' ? `<input type="text" data-a="nome" value="${esc(a.nome)}">` : '<span class="muted">—</span>'}</td>
+      <td>${a.tipo === 'composto'
+        ? `<textarea data-a="acoes" rows="${Math.max(2, (a.acoes || []).length)}" style="width:100%;background:var(--brown-deep);border:2px solid var(--orange-dim);color:inherit;font:inherit">${esc((a.acoes || []).join('\n'))}</textarea>`
+        : `<input type="text" data-a="acao" value="${esc(a.acao)}" placeholder="mortes.add">`}</td>
+      <td style="white-space:nowrap"><button class="btn sm" data-run="${esc(a.id)}">testar</button> <button class="btn sm danger" data-del="${i}">✕</button></td>
+    </tr>`).join('');
+}
+$('#atalhos').addEventListener('input', (e) => {
+  const i = Number(e.target.closest('tr').dataset.i), k = e.target.dataset.a, a = state.atalhos[i];
+  if (k === 'acoes') a.acoes = e.target.value.split('\n').map((s) => s.trim()).filter(Boolean);
+  else a[k] = e.target.value;
+  if (k === 'tipo') {
+    if (a.tipo === 'composto') { a.acoes = a.acao ? [a.acao] : []; a.nome = a.nome || a.id; delete a.acao; }
+    else { a.acao = (a.acoes || [])[0] || ''; delete a.acoes; delete a.nome; }
+    save(); e.target.blur(); renderAtalhos(); return;
+  }
+  save();
+});
+$('#atalhos').addEventListener('click', async (e) => {
+  if (e.target.dataset.run) {
+    clearTimeout(putTimer); await api('PUT', '/api/state', state); // garante que o servidor tem a versão atual
+    const r = await api('POST', `/api/atalhos/${e.target.dataset.run}/run`);
+    if (r.erro) alert(r.erro);
+  }
+  if (e.target.dataset.del) { state.atalhos.splice(Number(e.target.dataset.del), 1); save(); renderAtalhos(); }
+});
+$('#add-atalho').onclick = () => {
+  state.atalhos = state.atalhos || [];
+  state.atalhos.push({ id: newId('atalho', new Set(state.atalhos.map((a) => a.id))), teclas: '', tipo: 'unico', acao: '' });
+  save(); renderAtalhos();
+};
+
+// ---------- abas ----------
+document.querySelectorAll('.tab').forEach((t) => t.onclick = () => {
+  document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('on', x === t));
+  $('#tab-blocos').hidden = t.dataset.tab !== 'blocos';
+  $('#tab-atalhos').hidden = t.dataset.tab !== 'atalhos';
+});
+
+function renderAll() { renderLayout(); renderSlots(); renderEditor(); renderAtalhos(); }
+
+[icons, tipos] = await Promise.all([api('GET', '/api/icons'), api('GET', '/api/tipos')]);
+connect();
+fitPreview();
+</script>
+</body>
+</html>
