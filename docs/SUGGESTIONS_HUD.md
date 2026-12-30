@@ -7,7 +7,7 @@ As sugestões do ecossistema estão divididas em três arquivos, com numeração
 * **Bot:** [SUGGESTIONS_BOT.md](SUGGESTIONS_BOT.md): ideias implementadas no bot, que só usam a API do HUD.
 * **Outros:** [SUGGESTIONS_OTHER.md](SUGGESTIONS_OTHER.md): projetos paralelos ou outras interfaces.
 
-Novas ideias recebem o próximo número livre (o maior atual é #23); números não são reaproveitados.
+Novas ideias recebem o próximo número livre (o maior atual é #24); números não são reaproveitados.
 
 ---
 
@@ -48,6 +48,21 @@ Peças de base do HUD que destravam várias sugestões, inclusive do bot. Vale f
 ## 22. Atalhos condicionais (automações)
 * Regras simples montadas na configuração, sem código: "**se** `mortes` chegar a 10, **então** `meta.set:Pausa para respirar` + `meta.highlight`".
 * Gatilhos: valor de contador, troca de plataforma/jogo, horário da live. Ações: as mesmas dos atalhos compostos.
+
+## 24. Captura global de teclas (teclado de macro)
+Pendente: hoje os atalhos só disparam pelo botão "testar" ou por `POST /api/atalhos/:id/run`. Falta o serviço escutar as teclas com o jogo em foco.
+
+* **Opção A (recomendada): `uiohook-napi` dentro do serviço.**
+  * Biblioteca Node com hook global de teclado do Windows e binários pré-compilados (sem ferramentas de build).
+  * O serviço lê `state.atalhos` e reage na hora a mudanças feitas na configuração, sem reiniciar.
+  * Interruptor na aba Atalhos para ligar/desligar a captura.
+  * Tudo continua no mesmo `npm start`.
+* **Opção B: script AutoHotkey gerado pelo HUD.**
+  * O HUD gera um `.ahk` com os atalhos; cada tecla chama a API local.
+  * Muito confiável no Windows, mas é mais um processo e precisa ser regenerado a cada mudança.
+* **Cuidados (as duas opções):**
+  * Jogo rodando como administrador exige o serviço também como administrador.
+  * Jogos com anti-cheat podem bloquear hooks globais; nesse caso, o software do próprio teclado de macro pode chamar a URL da API diretamente.
 
 ---
 
