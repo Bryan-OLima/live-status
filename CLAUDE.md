@@ -16,4 +16,7 @@
 ## Documentação
 - `docs/SPECS_HUD.md`: o que o HUD faz.
 - `docs/ARCHITECTURE_HUD.md`: decisões técnicas firmes.
-- `docs/SUGGESTIONS_HUD.md`: ideias em aberto. Quando uma for aprovada, ela sai daqui e vai para SPECS ou ARCHITECTURE.
+- `docs/SUGGESTIONS_HUD.md`: ideias em aberto do HUD. Quando uma for aprovada, ela sai daqui e vai para SPECS ou ARCHITECTURE.
+- `docs/SUGGESTIONS_BOT.md`: ideias para o projeto do bot (usam a API do HUD).
+- `docs/SUGGESTIONS_OTHER.md`: projetos paralelos e outras interfaces.
+- As sugestões têm numeração única (#N) compartilhada entre os três arquivos; novas ideias usam o próximo número livre.
